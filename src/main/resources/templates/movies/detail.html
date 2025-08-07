@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="${movie.title + ' - Movie Catalogue'}">Movie Detail</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Movie Detail Container -->
+    <div class="movie-detail-container">
+        <!-- Backdrop Hero Section -->
+        <div class="hero-section position-relative mb-4 fade-in-up"
+             th:style="'background: linear-gradient(rgba(18, 18, 18, 0.7), rgba(18, 18, 18, 0.7)), url(' + ${backdropUrl} + '); background-size: cover; background-position: center; min-height: 400px; border-radius: 15px;'">
+
+            <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-end p-4">
+                <div class="row w-100">
+                    <div class="col-md-3 text-center">
+                        <img th:src="${movie.posterPath != null ? 'https://image.tmdb.org/t/p/w500' + movie.posterPath : '/images/no-poster.jpg'}"
+                             th:alt="${movie.title}"
+                             class="img-fluid movie-poster-large">
+                    </div>
+
+                    <div class="col-md-9">
+                        <div class="movie-info text-white">
+                            <h1 class="display-4 fw-bold mb-3" th:text="${movie.title}">Movie Title</h1>
+
+                            <!-- Movie Meta Info -->
+                            <div class="movie-meta mb-3">
+                                    <span class="badge bg-warning text-dark me-2" th:if="${movie.voteAverage != null}">
+                                        <i class="fas fa-star me-1"></i>
+                                        <span th:text="${#numbers.formatDecimal(movie.voteAverage, 1, 1)}">0.0</span>
+                                    </span>
+
+                                <span class="badge bg-secondary me-2" th:if="${movie.releaseDate}">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        <span th:text="${movie.releaseDateAsLocalDate != null ? #temporals.format(movie.releaseDateAsLocalDate, 'yyyy') : 'N/A'}">2023</span>
+                                    </span>
+
+                                <span class="badge bg-info me-2" th:if="${movie.runtime != null and movie.runtime > 0}">
+                                        <i class="fas fa-clock me-1"></i>
+                                        <span th:text="${movie.runtime + ' min'}">120 min</span>
+                                    </span>
+                            </div>
+
+                            <!-- Genres -->
+                            <div class="genres mb-3" th:if="${movie.genres != null and not movie.genres.empty}">
+                                    <span th:each="genre, iterStat : ${movie.genres}"
+                                          class="badge bg-outline-light me-1"
+                                          th:text="${genre.name}">Genre</span>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="action-buttons">
+                                <button class="btn btn-lg me-3 favorite-toggle-btn"
+                                        th:classappend="${isFavorite} ? 'btn-danger' : 'btn-outline-light'"
+                                        th:data-movie-id="${movie.id}"
+                                        th:data-is-favorite="${isFavorite}">
+                                    <i th:class="${isFavorite} ? 'fas fa-heart' : 'far fa-heart'"></i>
+                                    <span th:text="${isFavorite} ? 'Remove from Favorites' : 'Add to Favorites'">Add to Favorites</span>
+                                </button>
+
+                                <button class="btn btn-outline-light btn-lg" onclick="history.back()">
+                                    <i class="fas fa-arrow-left me-2"></i>Back
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Movie Details -->
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Overview -->
+                <div class="card mb-4 fade-in-up">
+                    <div class="card-header">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-align-left me-2"></i>Overview
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text lead" th:text="${movie.overview ?: 'No overview available for this movie.'}">
+                            Movie overview...
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="card fade-in-up">
+                    <div class="card-header">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Movie Information
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-item mb-3" th:if="${movie.releaseDate}">
+                                    <strong class="text-warning">Release Date:</strong>
+                                    <p th:text="${movie.releaseDateAsLocalDate != null ? #temporals.format(movie.releaseDateAsLocalDate, 'MMMM dd, yyyy') : 'N/A'}">January 1, 2023</p>
+                                </div>
+
+                                <div class="info-item mb-3" th:if="${movie.runtime != null and movie.runtime > 0}">
+                                    <strong class="text-warning">Runtime:</strong>
+                                    <p>
+                                        <span th:text="${movie.runtime}">120</span> minutes
+                                        <span class="text-muted">
+                                                (<span th:text="${movie.runtime / 60}">2</span>h <span th:text="${movie.runtime % 60}">0</span>m)
+                                            </span>
+                                    </p>
+                                </div>
+
+                                <div class="info-item mb-3" th:if="${movie.voteCount != null and movie.voteCount > 0}">
+                                    <strong class="text-warning">Vote Count:</strong>
+                                    <p th:text="${#numbers.formatInteger(movie.voteCount, 3, 'COMMA')} + ' votes'">1,234 votes</p>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="info-item mb-3" th:if="${movie.voteAverage != null}">
+                                    <strong class="text-warning">Rating:</strong>
+                                    <div class="rating-display">
+                                        <span class="rating-score" th:text="${#numbers.formatDecimal(movie.voteAverage, 1, 1)}">8.5</span>
+                                        <span class="rating-max text-muted">/10</span>
+                                        <div class="rating-stars ms-2">
+                                            <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                                                <i class="fas fa-star text-warning"
+                                                   th:if="${movie.voteAverage >= (i * 2)}"></i>
+                                                <i class="fas fa-star-half-alt text-warning"
+                                                   th:if="${movie.voteAverage >= (i * 2 - 1) and movie.voteAverage < (i * 2)}"></i>
+                                                <i class="far fa-star text-muted"
+                                                   th:if="${movie.voteAverage < (i * 2 - 1)}"></i>
+                                            </th:block>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="info-item mb-3" th:if="${movie.popularity != null}">
+                                    <strong class="text-warning">Popularity:</strong>
+                                    <p th:text="${#numbers.formatDecimal(movie.popularity, 1, 1)}">85.6</p>
+                                </div>
+
+                                <div class="info-item mb-3" th:if="${movie.adult != null}">
+                                    <strong class="text-warning">Content Rating:</strong>
+                                    <span class="badge" th:classappend="${movie.adult} ? 'bg-danger' : 'bg-success'">
+                                            <span th:text="${movie.adult} ? 'R-Rated' : 'Family Friendly'">Family Friendly</span>
+                                        </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Quick Actions -->
+                <div class="card mb-4 fade-in-up">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-bolt me-2"></i>Quick Actions
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary share-movie-btn"
+                                    th:data-movie-title="${movie.title}"
+                                    th:data-movie-id="${movie.id}">
+                                <i class="fas fa-share me-2"></i>Share Movie
+                            </button>
+
+                            <a href="#" class="btn btn-outline-info"
+                               th:href="'https://www.imdb.com/find?q=' + ${movie.title}"
+                               target="_blank">
+                                <i class="fab fa-imdb me-2"></i>View on IMDb
+                            </a>
+
+                            <a th:href="@{/favorites}" class="btn btn-outline-warning">
+                                <i class="fas fa-heart me-2"></i>View My Favorites
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Movie Stats -->
+                <div class="card fade-in-up">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>Movie Stats
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="stats-item mb-3" th:if="${movie.voteAverage != null}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>User Score</span>
+                                <strong th:text="${#numbers.formatDecimal(movie.voteAverage * 10, 0, 0)} + '%'">85%</strong>
+                            </div>
+                            <div class="progress mt-1" style="height: 8px;">
+                                <div class="progress-bar bg-warning"
+                                     th:style="'width: ' + ${movie.voteAverage * 10} + '%'"></div>
+                            </div>
+                        </div>
+
+                        <div class="stats-item mb-3" th:if="${movie.popularity != null}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>Popularity</span>
+                                <strong th:text="${#numbers.formatDecimal(movie.popularity, 1, 1)}">85.6</strong>
+                            </div>
+                            <div class="progress mt-1" style="height: 8px;">
+                                <div class="progress-bar bg-info"
+                                     th:style="'width: ' + ${movie.popularity > 100 ? 100 : movie.popularity} + '%'"></div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Data provided by TMDb
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Handle favorite toggle button
+            const favoriteBtn = document.querySelector('.favorite-toggle-btn');
+            if (favoriteBtn) {
+                favoriteBtn.addEventListener('click', function() {
+                    const movieId = this.getAttribute('data-movie-id');
+                    const isFavorite = this.getAttribute('data-is-favorite') === 'true';
+                    toggleFavoriteDetail(movieId, this);
+                });
+            }
+
+            // Handle share movie button
+            const shareBtn = document.querySelector('.share-movie-btn');
+            if (shareBtn) {
+                shareBtn.addEventListener('click', function() {
+                    const movieTitle = this.getAttribute('data-movie-title');
+                    const movieId = this.getAttribute('data-movie-id');
+                    shareMovie(movieTitle, movieId);
+                });
+            }
+
+            // Add fade-in animation to cards with staggered delay
+            const cards = document.querySelectorAll('.fade-in-up');
+            cards.forEach((card, index) => {
+                card.style.animationDelay = `${index * 0.2}s`;
+            });
+
+            // Parallax effect for hero section (optional)
+            const heroSection = document.querySelector('.hero-section');
+            if (heroSection) {
+                window.addEventListener('scroll', () => {
+                    const scrolled = window.pageYOffset;
+                    const rate = scrolled * -0.5;
+                    heroSection.style.transform = `translateY(${rate}px)`;
+                });
+            }
+        });
+
+        // Enhanced favorite toggle for detail page
+        function toggleFavoriteDetail(movieId, button) {
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+            button.disabled = true;
+
+            fetch(`/favorites/toggle/${movieId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(response => response.text())
+                .then(result => {
+                    if (result === 'added') {
+                        button.classList.remove('btn-outline-light');
+                        button.classList.add('btn-danger');
+                        button.innerHTML = '<i class="fas fa-heart me-2"></i>Remove from Favorites';
+                        button.setAttribute('data-is-favorite', 'true');
+                        showToast('Added to favorites! ❤️', 'success');
+
+                        // Celebration animation
+                        if (typeof confetti !== 'undefined') {
+                            confetti({
+                                particleCount: 100,
+                                spread: 70,
+                                origin: { y: 0.6 }
+                            });
+                        }
+
+                    } else if (result === 'removed') {
+                        button.classList.remove('btn-danger');
+                        button.classList.add('btn-outline-light');
+                        button.innerHTML = '<i class="far fa-heart me-2"></i>Add to Favorites';
+                        button.setAttribute('data-is-favorite', 'false');
+                        showToast('Removed from favorites', 'info');
+                    }
+                    updateFavoritesCount();
+                })
+                .catch(error => {
+                    console.error('Error toggling favorite:', error);
+                    button.innerHTML = originalText;
+                    showToast('Error updating favorites. Please try again.', 'error');
+                })
+                .finally(() => {
+                    button.disabled = false;
+                });
+        }
+
+        // Share movie function
+        function shareMovie(title, movieId) {
+            if (navigator.share) {
+                navigator.share({
+                    title: title,
+                    text: `Check out this movie: ${title}`,
+                    url: window.location.href
+                }).catch(err => console.log('Error sharing:', err));
+            } else {
+                // Fallback to clipboard
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    showToast('Movie link copied to clipboard!', 'success');
+                }).catch(() => {
+                    showToast('Unable to share movie', 'error');
+                });
+            }
+        }
+
+        // Enhanced rating visualization
+        function updateRatingStars(rating) {
+            const stars = document.querySelectorAll('.rating-stars i');
+            stars.forEach((star, index) => {
+                const starValue = (index + 1) * 2;
+                if (rating >= starValue) {
+                    star.className = 'fas fa-star text-warning';
+                } else if (rating >= starValue - 1) {
+                    star.className = 'fas fa-star-half-alt text-warning';
+                } else {
+                    star.className = 'far fa-star text-muted';
+                }
+            });
+        }
+    </script>
+</div>
+</body>
+</html>

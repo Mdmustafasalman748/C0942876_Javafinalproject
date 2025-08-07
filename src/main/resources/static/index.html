@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' - Movie Catalogue' : 'Movie Catalogue'}">Movie Catalogue</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --imdb-yellow: #F5C518;
+            --imdb-dark: #121212;
+            --imdb-darker: #0F0F0F;
+            --imdb-gray: #1F1F1F;
+            --imdb-light-gray: #2A2A2A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #CCCCCC;
+            --text-muted: #999999;
+        }
+
+        body {
+            background-color: var(--imdb-dark);
+            color: var(--text-primary);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Navigation Styles */
+        .navbar {
+            background-color: var(--imdb-darker) !important;
+            border-bottom: 2px solid var(--imdb-yellow);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.8rem;
+            color: var(--imdb-yellow) !important;
+        }
+
+        .navbar-nav .nav-link {
+            color: var(--text-primary) !important;
+            font-weight: 500;
+            margin: 0 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-nav .nav-link:hover,
+        .navbar-nav .nav-link.active {
+            color: var(--imdb-yellow) !important;
+            background-color: var(--imdb-gray);
+            border-radius: 5px;
+        }
+
+        /* Search Form */
+        .search-form {
+            max-width: 400px;
+        }
+
+        .search-form .form-control {
+            background-color: var(--imdb-gray);
+            border: 1px solid var(--imdb-light-gray);
+            color: var(--text-primary);
+        }
+
+        .search-form .form-control:focus {
+            background-color: var(--imdb-gray);
+            border-color: var(--imdb-yellow);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.2rem rgba(245, 197, 24, 0.25);
+        }
+
+        .search-form .btn {
+            background-color: var(--imdb-yellow);
+            border-color: var(--imdb-yellow);
+            color: var(--imdb-dark);
+            font-weight: bold;
+        }
+
+        .search-form .btn:hover {
+            background-color: #E5B515;
+            border-color: #E5B515;
+        }
+
+        /* Main Content */
+        .main-content {
+            min-height: calc(100vh - 140px);
+            padding: 2rem 0;
+        }
+
+        /* Page Header */
+        .page-header {
+            background: linear-gradient(135deg, var(--imdb-gray), var(--imdb-light-gray));
+            border-radius: 10px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border-left: 5px solid var(--imdb-yellow);
+        }
+
+        .page-header h1 {
+            color: var(--text-primary);
+            margin: 0;
+            font-weight: bold;
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--imdb-gray);
+            border: 1px solid var(--imdb-light-gray);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(245, 197, 24, 0.2);
+            border-color: var(--imdb-yellow);
+        }
+
+        .card-body {
+            color: var(--text-primary);
+        }
+
+        .card-title {
+            color: var(--text-primary);
+            font-weight: bold;
+        }
+
+        .card-text {
+            color: var(--text-secondary);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background-color: var(--imdb-yellow);
+            border-color: var(--imdb-yellow);
+            color: var(--imdb-dark);
+            font-weight: bold;
+        }
+
+        .btn-primary:hover {
+            background-color: #E5B515;
+            border-color: #E5B515;
+            color: var(--imdb-dark);
+        }
+
+        .btn-outline-primary {
+            border-color: var(--imdb-yellow);
+            color: var(--imdb-yellow);
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--imdb-yellow);
+            color: var(--imdb-dark);
+        }
+
+        .btn-favorite {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-favorite:hover {
+            color: var(--imdb-yellow);
+            transform: scale(1.1);
+        }
+
+        .btn-favorite.favorited {
+            color: #ff6b6b;
+        }
+
+        /* Movie Poster */
+        .movie-poster {
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .movie-poster:hover {
+            transform: scale(1.05);
+        }
+
+        /* Rating Badge */
+        .rating-badge {
+            background-color: var(--imdb-yellow);
+            color: var(--imdb-dark);
+            font-weight: bold;
+            padding: 0.3rem 0.6rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        footer {
+            background-color: var(--imdb-darker);
+            border-top: 2px solid var(--imdb-yellow);
+            padding: 2rem 0;
+            margin-top: auto;
+        }
+
+        /* Loading Spinner */
+        .spinner-border-custom {
+            width: 3rem;
+            height: 3rem;
+            border: 0.3em solid var(--imdb-yellow);
+            border-right-color: transparent;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .navbar-brand {
+                font-size: 1.5rem;
+            }
+
+            .page-header {
+                padding: 1.5rem;
+            }
+
+            .page-header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--imdb-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--imdb-yellow);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E5B515;
+        }
+    </style>
+</head>
+<body>
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <i class="fas fa-film me-2"></i>Movie Catalogue
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}" th:classappend="${currentPage == 'trending' ? 'active' : ''}">
+                        <i class="fas fa-fire me-1"></i>Trending
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/popular}" th:classappend="${currentPage == 'popular' ? 'active' : ''}">
+                        <i class="fas fa-star me-1"></i>Popular
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/now-playing}" th:classappend="${currentPage == 'now-playing' ? 'active' : ''}">
+                        <i class="fas fa-play me-1"></i>Now Playing
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/favorites}" th:classappend="${currentPage == 'favorites' ? 'active' : ''}">
+                        <i class="fas fa-heart me-1"></i>My Favorites
+                        <span class="badge bg-danger ms-1" id="favorites-count">0</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Search Form -->
+            <form class="d-flex search-form" th:action="@{/search}" method="get">
+                <input class="form-control me-2" type="search" name="query" placeholder="Search movies..."
+                       th:value="${query}" aria-label="Search">
+                <button class="btn btn-outline-warning" type="submit">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main-content">
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header" th:if="${pageTitle}">
+            <h1 th:text="${pageTitle}">Page Title</h1>
+        </div>
+
+        <!-- Content Block -->
+        <div th:replace="${template}">
+            <!-- Page content will be inserted here -->
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="text-center">
+    <div class="container">
+        <p class="mb-0">
+            <i class="fas fa-film me-2"></i>
+            Movie Catalogue System - Powered by
+            <a href="https://www.themoviedb.org/" target="_blank" class="text-warning text-decoration-none">TMDb</a>
+        </p>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Custom JavaScript -->
+<script>
+    // Update favorites count on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        updateFavoritesCount();
+    });
+
+    // Function to update favorites count
+    function updateFavoritesCount() {
+        fetch('/favorites/count')
+            .then(response => response.json())
+            .then(count => {
+                document.getElementById('favorites-count').textContent = count;
+            })
+            .catch(error => console.error('Error updating favorites count:', error));
+    }
+
+    // Function to toggle favorite status
+    function toggleFavorite(movieId, button) {
+        fetch(`/favorites/toggle/${movieId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+            .then(response => response.text())
+            .then(result => {
+                if (result === 'added') {
+                    button.classList.add('favorited');
+                    button.innerHTML = '<i class="fas fa-heart"></i>';
+                    showToast('Added to favorites', 'success');
+                } else if (result === 'removed') {
+                    button.classList.remove('favorited');
+                    button.innerHTML = '<i class="far fa-heart"></i>';
+                    showToast('Removed from favorites', 'info');
+                }
+                updateFavoritesCount();
+            })
+            .catch(error => {
+                console.error('Error toggling favorite:', error);
+                showToast('Error updating favorites', 'error');
+            });
+    }
+
+    // Function to show toast notifications
+    function showToast(message, type) {
+        const toastContainer = document.getElementById('toast-container') || createToastContainer();
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${message}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+
+        toastContainer.appendChild(toast);
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+
+        toast.addEventListener('hidden.bs.toast', () => {
+            toast.remove();
+        });
+    }
+
+    // Function to create toast container if it doesn't exist
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(container);
+        return container;
+    }
+</script>
+
+<!-- Additional JavaScript block for child templates -->
+<th:block th:replace="${scripts ?: _}"></th:block>
+</body>
+</html>

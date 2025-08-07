@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="${pageTitle}">Movies</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Search Results Info -->
+    <div class="alert alert-info" th:if="${query != null and not movies.empty}">
+        <i class="fas fa-search me-2"></i>
+        Found <span th:text="${movies.size()}">0</span> results for "<span th:text="${query}">search query</span>"
+    </div>
+
+    <div class="alert alert-warning" th:if="${query != null and movies.empty}">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        No movies found for "<span th:text="${query}">search query</span>". Try a different search term.
+    </div>
+
+    <!-- Loading State -->
+    <div class="text-center py-5" th:if="${movies.empty and query == null}">
+        <div class="spinner-border spinner-border-custom" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3 text-muted">Loading movies...</p>
+    </div>
+
+    <!-- Movies Grid -->
+    <div class="row g-4" th:if="${not movies.empty}">
+        <div class="col-lg-3 col-md-4 col-sm-6" th:each="movie : ${movies}">
+            <div class="card h-100 movie-card fade-in-up">
+                <!-- Movie Poster -->
+                <div class="position-relative">
+                    <img th:src="${movie.posterPath != null ? 'https://image.tmdb.org/t/p/w500' + movie.posterPath : '/images/no-poster.jpg'}"
+                         th:alt="${movie.title}"
+                         class="card-img-top movie-poster"
+                         style="height: 400px; object-fit: cover;">
+
+                    <!-- Rating Badge -->
+                    <span class="position-absolute top-0 start-0 m-2 rating-badge" th:if="${movie.voteAverage != null}">
+                            <i class="fas fa-star me-1"></i>
+                            <span th:text="${#numbers.formatDecimal(movie.voteAverage, 1, 1)}">0.0</span>
+                        </span>
+
+                    <!-- Favorite Button -->
+                    <button class="btn btn-favorite position-absolute top-0 end-0 m-2 favorite-btn"
+                            th:data-movie-id="${movie.id}"
+                            th:classappend="${movie.isFavorite} ? 'favorited' : ''">
+                        <i th:class="${movie.isFavorite} ? 'fas fa-heart' : 'far fa-heart'"></i>
+                    </button>
+                </div>
+
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title" th:text="${movie.title}">Movie Title</h5>
+
+                    <p class="card-text text-muted small mb-2" th:if="${movie.releaseDate}">
+                        <i class="fas fa-calendar me-1"></i>
+                        <span th:text="${movie.releaseDateAsLocalDate != null ? #temporals.format(movie.releaseDateAsLocalDate, 'yyyy') : 'N/A'}">2023</span>
+                    </p>
+
+                    <p class="card-text flex-grow-1" th:text="${movie.overview != null ? #strings.abbreviate(movie.overview, 120) : 'No overview available.'}">
+                        Movie overview...
+                    </p>
+
+                    <div class="mt-auto">
+                        <a th:href="@{/movie/{id}(id=${movie.id})}" class="btn btn-primary btn-sm w-100">
+                            <i class="fas fa-info-circle me-1"></i>View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav aria-label="Movie pagination" th:if="${page != null and page > 0}">
+        <ul class="pagination justify-content-center mt-4">
+            <li class="page-item" th:classappend="${page <= 1} ? 'disabled'">
+                <a class="page-link bg-dark border-warning text-warning"
+                   th:href="${currentPage == 'popular'} ? @{/popular(page=${page - 1})} :
+                                ${currentPage == 'search'} ? @{/search(query=${query}, page=${page - 1})} : '#'"
+                   th:if="${page > 1}">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </a>
+                <span class="page-link bg-secondary border-warning text-light" th:if="${page <= 1}">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </span>
+            </li>
+
+            <li class="page-item active">
+                <span class="page-link bg-warning border-warning text-dark" th:text="${page}">1</span>
+            </li>
+
+            <li class="page-item">
+                <a class="page-link bg-dark border-warning text-warning"
+                   th:href="${currentPage == 'popular'} ? @{/popular(page=${page + 1})} :
+                                ${currentPage == 'search'} ? @{/search(query=${query}, page=${page + 1})} : '#'">
+                    Next <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Quick Actions -->
+    <div class="row mt-5" th:if="${currentPage == 'trending'}">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="fas fa-compass me-2"></i>Explore More Movies
+                    </h5>
+                    <p class="card-text">Discover more amazing movies from different categories</p>
+                    <div class="btn-group" role="group">
+                        <a th:href="@{/popular}" class="btn btn-outline-primary">
+                            <i class="fas fa-star me-1"></i>Popular Movies
+                        </a>
+                        <a th:href="@{/now-playing}" class="btn btn-outline-primary">
+                            <i class="fas fa-play me-1"></i>Now Playing
+                        </a>
+                        <a th:href="@{/favorites}" class="btn btn-outline-primary">
+                            <i class="fas fa-heart me-1"></i>My Favorites
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div layout:fragment="scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const movieCards = document.querySelectorAll('.movie-card');
+
+            movieCards.forEach((card, index) => {
+                // Staggered animation
+                card.style.animationDelay = `${index * 0.1}s`;
+
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-5px) scale(1.02)';
+                    this.style.boxShadow = '0 15px 30px rgba(245, 197, 24, 0.3)';
+                });
+
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0) scale(1)';
+                    this.style.boxShadow = '';
+                });
+            });
+
+            // Initialize favorite buttons
+            const favoriteButtons = document.querySelectorAll('.favorite-btn');
+            favoriteButtons.forEach(button => {
+                if (button.classList.contains('favorited')) {
+                    button.style.color = '#ff6b6b';
+                }
+
+                // Add click event listener using data attributes
+                button.addEventListener('click', function() {
+                    const movieId = this.getAttribute('data-movie-id');
+                    toggleFavoriteFromList(movieId, this);
+                });
+            });
+        });
+
+        // Function to toggle favorite from movie list
+        function toggleFavoriteFromList(movieId, button) {
+            const originalContent = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            button.disabled = true;
+
+            fetch(`/favorites/toggle/${movieId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(response => response.text())
+                .then(result => {
+                    if (result === 'added') {
+                        button.classList.add('favorited');
+                        button.innerHTML = '<i class="fas fa-heart"></i>';
+                        button.style.color = '#ff6b6b';
+                        showToast('Added to favorites! ❤️', 'success');
+
+                        // Add heart animation
+                        button.style.transform = 'scale(1.3)';
+                        setTimeout(() => {
+                            button.style.transform = 'scale(1)';
+                        }, 200);
+
+                    } else if (result === 'removed') {
+                        button.classList.remove('favorited');
+                        button.innerHTML = '<i class="far fa-heart"></i>';
+                        button.style.color = '';
+                        showToast('Removed from favorites', 'info');
+                    }
+                    updateFavoritesCount();
+                })
+                .catch(error => {
+                    console.error('Error toggling favorite:', error);
+                    button.innerHTML = originalContent;
+                    showToast('Error updating favorites. Please try again.', 'error');
+                })
+                .finally(() => {
+                    button.disabled = false;
+                });
+        }
+    </script>
+</div>
+</body>
+</html>

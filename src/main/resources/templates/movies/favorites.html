@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title>My Favorites - Movie Catalogue</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Favorites Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center">
+                <h2 class="mb-0">
+                    <i class="fas fa-heart text-danger me-2"></i>My Favorite Movies
+                </h2>
+                <span class="badge bg-warning text-dark ms-3" th:text="${favoritesCount + ' movies'}">0 movies</span>
+            </div>
+            <p class="text-muted mt-2">Your personal collection of amazing movies</p>
+        </div>
+
+        <div class="col-md-4">
+            <form class="d-flex" th:action="@{/favorites}" method="get">
+                <input class="form-control me-2" type="search" name="search"
+                       placeholder="Search favorites..." th:value="${search}" aria-label="Search">
+                <button class="btn btn-outline-warning" type="submit">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Search Results Info -->
+    <div class="alert alert-info" th:if="${search != null and not favoriteMovies.empty}">
+        <i class="fas fa-search me-2"></i>
+        Found <span th:text="${favoriteMovies.size()}">0</span> favorite movies matching "<span th:text="${search}">search term</span>"
+    </div>
+
+    <!-- Empty State -->
+    <div class="text-center py-5" th:if="${favoriteMovies.empty and search == null}">
+        <div class="empty-state">
+            <i class="fas fa-heart-broken display-1 text-muted mb-4"></i>
+            <h3 class="text-muted">No Favorite Movies Yet</h3>
+            <p class="text-muted mb-4">Start building your collection by adding movies to your favorites!</p>
+            <a th:href="@{/}" class="btn btn-primary btn-lg">
+                <i class="fas fa-search me-2"></i>Discover Movies
+            </a>
+        </div>
+    </div>
+
+    <!-- No Search Results -->
+    <div class="text-center py-5" th:if="${favoriteMovies.empty and search != null}">
+        <div class="empty-state">
+            <i class="fas fa-search display-1 text-muted mb-4"></i>
+            <h3 class="text-muted">No Results Found</h3>
+            <p class="text-muted mb-4">No favorite movies found matching "<span th:text="${search}">search term</span>"</p>
+            <a th:href="@{/favorites}" class="btn btn-primary">
+                <i class="fas fa-arrow-left me-2"></i>View All Favorites
+            </a>
+        </div>
+    </div>
+
+    <!-- Favorites Grid -->
+    <div class="row g-4" th:if="${not favoriteMovies.empty}">
+        <div class="col-lg-3 col-md-4 col-sm-6" th:each="movie : ${favoriteMovies}">
+            <div class="card h-100 favorite-movie-card fade-in-up">
+                <!-- Movie Poster -->
+                <div class="position-relative">
+                    <img th:src="${movie.posterPath != null ? 'https://image.tmdb.org/t/p/w500' + movie.posterPath : '/images/no-poster.jpg'}"
+                         th:alt="${movie.title}"
+                         class="card-img-top movie-poster"
+                         style="height: 400px; object-fit: cover;">
+
+                    <!-- Rating Badge -->
+                    <span class="position-absolute top-0 start-0 m-2 rating-badge" th:if="${movie.voteAverage != null}">
+                            <i class="fas fa-star me-1"></i>
+                            <span th:text="${#numbers.formatDecimal(movie.voteAverage, 1, 1)}">0.0</span>
+                        </span>
+
+                    <!-- Remove from Favorites Button -->
+                    <button class="btn btn-danger position-absolute top-0 end-0 m-2 remove-favorite-btn"
+                            th:data-movie-id="${movie.tmdbId}"
+                            th:data-movie-title="${movie.title}">
+                        <i class="fas fa-heart"></i>
+                    </button>
+
+                    <!-- Added Date Badge -->
+                    <span class="position-absolute bottom-0 start-0 m-2 badge bg-info">
+                            <i class="fas fa-calendar-plus me-1"></i>
+                            Added <span th:text="${#temporals.format(movie.addedDate, 'MMM dd')}">Jan 01</span>
+                        </span>
+                </div>
+
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title" th:text="${movie.title}">Movie Title</h5>
+
+                    <div class="movie-meta mb-2">
+                        <p class="card-text text-muted small mb-1" th:if="${movie.releaseDate}">
+                            <i class="fas fa-calendar me-1"></i>
+                            <span th:text="${#temporals.format(movie.releaseDate, 'yyyy')}">2023</span>
+                        </p>
+
+                        <p class="card-text text-muted small mb-1" th:if="${movie.runtime != null and movie.runtime > 0}">
+                            <i class="fas fa-clock me-1"></i>
+                            <span th:text="${movie.runtime + ' min'}">120 min</span>
+                        </p>
+
+                        <p class="card-text text-muted small" th:if="${movie.genres != null and not #strings.isEmpty(movie.genres)}">
+                            <i class="fas fa-tags me-1"></i>
+                            <span th:text="${movie.genres}">Action, Adventure</span>
+                        </p>
+                    </div>
+
+                    <p class="card-text flex-grow-1" th:text="${movie.overview != null ? #strings.abbreviate(movie.overview, 120) : 'No overview available.'}">
+                        Movie overview...
+                    </p>
+
+                    <div class="mt-auto">
+                        <div class="btn-group w-100" role="group">
+                            <a th:href="@{/movie/{id}(id=${movie.tmdbId})}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-info-circle me-1"></i>Details
+                            </a>
+                            <button class="btn btn-outline-danger btn-sm remove-favorite-btn-small"
+                                    th:data-movie-id="${movie.tmdbId}"
+                                    th:data-movie-title="${movie.title}">
+                                <i class="fas fa-trash me-1"></i>Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Favorites Statistics -->
+    <div class="row mt-5" th:if="${not favoriteMovies.empty}">
+        <div class="col-12">
+            <div class="card fade-in-up">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Your Collection Stats
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="text-warning" th:text="${favoritesCount}">12</h3>
+                                <p class="text-muted mb-0">Total Movies</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="text-warning" th:text="${favoriteMovies.size() > 0 and #lists.isEmpty(favoriteMovies.![voteAverage]) == false ? #numbers.formatDecimal(#aggregates.avg(favoriteMovies.![voteAverage]), 1, 1) : '0.0'}">8.5</h3>
+                                <p class="text-muted mb-0">Average Rating</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="text-warning" th:text="${favoriteMovies.size() > 0 and #lists.isEmpty(favoriteMovies.![runtime]) == false ? (#aggregates.sum(favoriteMovies.![runtime]) / 60) + 'h' : '0h'}">24h</h3>
+                                <p class="text-muted mb-0">Total Runtime</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-item">
+                                <h3 class="text-warning" th:text="${favoriteMovies.size() > 0 ? #temporals.format(favoriteMovies[0].addedDate, 'MMM yyyy') : 'N/A'}">Jan 2024</h3>
+                                <p class="text-muted mb-0">Latest Addition</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4" th:if="${not favoriteMovies.empty}">
+        <div class="col-12">
+            <div class="card fade-in-up">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="fas fa-magic me-2"></i>Quick Actions
+                    </h5>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-warning" id="export-favorites-btn">
+                            <i class="fas fa-download me-1"></i>Export List
+                        </button>
+                        <button class="btn btn-outline-info" id="share-collection-btn">
+                            <i class="fas fa-share me-1"></i>Share Collection
+                        </button>
+                        <a th:href="@{/}" class="btn btn-outline-primary">
+                            <i class="fas fa-plus me-1"></i>Add More Movies
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div layout:fragment="scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const favoriteCards = document.querySelectorAll('.favorite-movie-card');
+
+            // Staggered fade-in animation and hover effects
+            favoriteCards.forEach((card, index) => {
+                card.style.animationDelay = `${index * 0.1}s`;
+
+                // Hover effects
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-8px) scale(1.02)';
+                    this.style.boxShadow = '0 15px 35px rgba(245, 197, 24, 0.3)';
+                });
+
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0) scale(1)';
+                    this.style.boxShadow = '';
+                });
+            });
+
+            // Handle remove favorite buttons
+            const removeButtons = document.querySelectorAll('.remove-favorite-btn, .remove-favorite-btn-small');
+            removeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const movieId = this.getAttribute('data-movie-id');
+                    const movieTitle = this.getAttribute('data-movie-title');
+                    removeFromFavorites(movieId, movieTitle, this);
+                });
+            });
+
+            // Handle export favorites button
+            const exportBtn = document.getElementById('export-favorites-btn');
+            if (exportBtn) {
+                exportBtn.addEventListener('click', exportFavorites);
+            }
+
+            // Handle share collection button
+            const shareBtn = document.getElementById('share-collection-btn');
+            if (shareBtn) {
+                shareBtn.addEventListener('click', shareCollection);
+            }
+
+            // Search input enhancements
+            const searchInput = document.querySelector('input[name="search"]');
+            if (searchInput) {
+                searchInput.addEventListener('input', debounce(function() {
+                    // Auto-submit search after delay if length is appropriate
+                    if (this.value.length >= 3 || this.value.length === 0) {
+                        setTimeout(() => {
+                            this.form.submit();
+                        }, 500);
+                    }
+                }, 300));
+            }
+        });
+
+        // Remove movie from favorites
+        function removeFromFavorites(movieId, movieTitle, button) {
+            if (confirm(`Are you sure you want to remove "${movieTitle}" from your favorites?`)) {
+                const card = button.closest('.favorite-movie-card');
+                const originalContent = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                button.disabled = true;
+
+                fetch(`/favorites/remove/${movieId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                    .then(response => response.text())
+                    .then(result => {
+                        if (result === 'success') {
+                            // Animate card removal
+                            card.style.transition = 'all 0.5s ease';
+                            card.style.transform = 'scale(0.8)';
+                            card.style.opacity = '0';
+
+                            setTimeout(() => {
+                                card.remove();
+                                updateFavoritesCount();
+                                showToast(`"${movieTitle}" removed from favorites`, 'info');
+
+                                // Reload page if no movies left
+                                if (document.querySelectorAll('.favorite-movie-card').length === 0) {
+                                    setTimeout(() => {
+                                        location.reload();
+                                    }, 1000);
+                                }
+                            }, 500);
+                        } else {
+                            button.innerHTML = originalContent;
+                            button.disabled = false;
+                            showToast('Error removing movie from favorites', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error removing from favorites:', error);
+                        button.innerHTML = originalContent;
+                        button.disabled = false;
+                        showToast('Error removing movie from favorites', 'error');
+                    });
+            }
+        }
+
+        // Export favorites list
+        function exportFavorites() {
+            const favorites = [];
+            document.querySelectorAll('.favorite-movie-card').forEach(card => {
+                const title = card.querySelector('.card-title').textContent;
+                const rating = card.querySelector('.rating-badge span')?.textContent || 'N/A';
+                const year = card.querySelector('.fa-calendar')?.parentElement?.textContent?.trim() || 'N/A';
+
+                favorites.push({
+                    title: title,
+                    rating: rating,
+                    year: year
+                });
+            });
+
+            const csvContent = "data:text/csv;charset=utf-8,"
+                + "Title,Rating,Year\n"
+                + favorites.map(movie => `"${movie.title}","${movie.rating}","${movie.year}"`).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "my_favorite_movies.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('Favorites list exported successfully!', 'success');
+        }
+
+        // Share collection
+        function shareCollection() {
+            const count = document.querySelectorAll('.favorite-movie-card').length;
+            const text = `Check out my collection of ${count} favorite movies!`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: 'My Movie Collection',
+                    text: text,
+                    url: window.location.href
+                }).catch(err => console.log('Error sharing:', err));
+            } else {
+                navigator.clipboard.writeText(`${text} ${window.location.href}`).then(() => {
+                    showToast('Collection link copied to clipboard!', 'success');
+                }).catch(() => {
+                    showToast('Unable to share collection', 'error');
+                });
+            }
+        }
+
+        // Debounce function for search input
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Press 'S' to focus search
+            if (e.key === 's' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+                document.querySelector('input[name="search"]')?.focus();
+            }
+
+            // Press 'E' to export favorites
+            if (e.key === 'e' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+                exportFavorites();
+            }
+        });
+    </script>
+</div>
+</body>
+</html>
